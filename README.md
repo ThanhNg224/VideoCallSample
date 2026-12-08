@@ -1,20 +1,24 @@
 # VideoCallSample
 
-A legacy Android Stringee Call2 kiosk demo designed for landscape tablets. It supports incoming/outgoing calls, camera and microphone permission handling, and call audio/sensor controls. It is a sample rather than a production call station.
+An Android Stringee Call2 demo for landscape kiosk tablets. It handles outgoing and incoming calls, camera and microphone permissions, and in-call audio and sensor controls. It is designed for a controlled sandbox, not deployment as a production calling station.
 
 ## Build
 
-Use JDK 21 for the app's Java target and Android SDK Platform 35. The minimum Android version is API 24. Use the checked-in Gradle wrapper:
+1. Install JDK 21 and Android SDK Platform 35. The app's minimum Android API is 24.
+2. With network access for dependency resolution, run from the repository root:
 
-```sh
-./gradlew --version
-./gradlew :app:assembleDebug
-```
+   ```sh
+   ./gradlew :app:assembleDebug
+   ```
 
-Windows: run `gradlew.bat` with the same arguments. The build needs network access to resolve the existing Stringee Android SDK dependency.
+   On Windows, use `gradlew.bat :app:assembleDebug`. See the [build workflow](.github/workflows/sandbox-build.yml) for the same secret-free build in CI.
 
-## Sandbox test
+## Make a sandbox call
 
-On a test device, open the app. It stays disconnected until you tap **Connect to sandbox** and enter a short-lived token issued by your approved sandbox tooling. Tokens are not saved by the app. Enter a consenting test peer's sandbox ID explicitly. A blank peer or disconnected client cannot start a call. Verify call, permission-denial, hang-up, and reconnect on isolated test devices. Do not use production tokens, customer IDs, or real recordings.
+1. Open the app on an authorized test device. It starts disconnected.
+2. Tap **Connect to sandbox** and enter a short-lived test token issued by your approved sandbox tooling. The app does not save it.
+3. Enter a consenting peer's sandbox ID and tap **Make Call**. Check incoming/outgoing audio and video, permission denial, hang-up, and reconnect separately. The debug build does not exercise those device behaviors.
 
-Any token shipped in older source or APK versions should be treated as exposed and revoked where applicable. Updating the current source does not erase Git history or old APKs.
+## Code map and limits
+
+The [Android source](app/src/main/java/com/stringee/videocallsample) separates connection setup, incoming and outgoing call activities, and sensor utilities. Never use production tokens, customer IDs, or real recordings. Revoke any credentials previously distributed in source or APKs where applicable; a clean current tree does not erase Git history or old builds.
