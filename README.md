@@ -1,18 +1,20 @@
-📱 Android Video Call App
+# VideoCallSample
 
-This is a custom-built Android application designed for kiosk devices (landscape tablets) to initiate and receive secure video calls using the Stringee SDK. It features:
+A legacy Android Stringee Call2 kiosk demo designed for landscape tablets. It supports incoming/outgoing calls, camera and microphone permission handling, and call audio/sensor controls. It is a sample rather than a production call station.
 
-A clean Material UI optimized for 1280x800 landscape resolution
+## Build
 
-Real-time video call handling with StringeeCall2
+Use JDK 21 for the app's Java target and Android SDK Platform 35. The minimum Android version is API 24. Use the checked-in Gradle wrapper:
 
-Automatic proximity sensor & audio management during calls
+```sh
+./gradlew --version
+./gradlew :app:assembleDebug
+```
 
-Support for incoming call notifications, permission checks, and UI transitions
+Windows: run `gradlew.bat` with the same arguments. The build needs network access to resolve the existing Stringee Android SDK dependency.
 
-Seamless integration with MIUI-based devices including back-press and lock screen handling
+## Sandbox test
 
-The app is structured with modular activities and sensor utilities to support stable performance in embedded environments like kiosks.
-- Here the screenshots from my app:
-![Screenshot_2025-05-14-17-35-11-455_com stringee videocallsample](https://github.com/user-attachments/assets/281460e8-73c4-4a84-8568-9c3ee852b487)
-![Screenshot_2025-05-14-17-48-23-602_com stringee videocallsample](https://github.com/user-attachments/assets/bddbdfb0-b47d-47b0-8882-c01639e00b49)
+On a test device, open the app. It stays disconnected until you tap **Connect to sandbox** and enter a short-lived token issued by your approved sandbox tooling. Tokens are not saved by the app. Enter a consenting test peer's sandbox ID explicitly. A blank peer or disconnected client cannot start a call. Verify call, permission-denial, hang-up, and reconnect on isolated test devices. Do not use production tokens, customer IDs, or real recordings.
+
+Any token shipped in older source or APK versions should be treated as exposed and revoked where applicable. Updating the current source does not erase Git history or old APKs.

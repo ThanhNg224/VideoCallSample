@@ -4,4 +4,8 @@
     <string name="btn_make_call">Make Call</string>
     <string name="your_user_id">Your user ID</string>
 
+    <string name="btn_sandbox_login">Connect to sandbox</string>
+    <string name="hint_sandbox_token">Short-lived Stringee test token</string>
+    <string name="error_sandbox_destination">Connect and enter a sandbox peer ID</string>
+    <string name="error_sandbox_authentication">Connection failed. Check the sandbox token and network.</string>
 </resources>

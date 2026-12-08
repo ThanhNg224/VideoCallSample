@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.text.InputType;
 import android.util.Log;
 import android.view.View;
 import android.widget.Button;
@@ -30,9 +31,10 @@ import org.json.JSONObject;
 public class MainActivity extends AppCompatActivity implements LifecycleObserver {
     private StringeeClient client;
 
-    private String to;
-
     private TextView tvUserId;
+    private Button btnMakeCall;
+    private Button btnSandboxLogin;
+    private boolean connected;
 
     private ActivityResultLauncher<Intent> launcher;
 
@@ -43,22 +45,21 @@ public class MainActivity extends AppCompatActivity implements LifecycleObserver
         tvUserId = findViewById(R.id.tv_userid);
         EditText etTo = findViewById(R.id.et_to);
 
-        Button btnMakeCall = findViewById(R.id.btn_make_call);
+        btnMakeCall = findViewById(R.id.btn_make_call);
+        btnSandboxLogin = findViewById(R.id.btn_sandbox_login);
+        updateConnectionState(false);
+        btnSandboxLogin.setOnClickListener(view -> promptForSandboxToken());
         btnMakeCall.setOnClickListener(view -> {
-            // gọi từ kiosk001 → staff001
+            String destination = etTo.getText().toString().trim();
+            if (!connected || client == null || destination.isEmpty()) {
+                etTo.setError(getString(R.string.error_sandbox_destination));
+                return;
+            }
             Intent intent = new Intent(MainActivity.this, OutgoingCallActivity.class);
-            String from = client != null ? client.getUserId() : "unknown";
-            intent.putExtra("from", from);
-            Log.d("DEBUG_CALL", "From: " + from);
-
-            intent.putExtra("to", "staff001");
+            intent.putExtra("from", client.getUserId());
+            intent.putExtra("to", destination);
             launcher.launch(intent);
         });
-
-
-        ProgressBar progressBar = findViewById(R.id.progress_bar);
-        progressBar.setVisibility(View.VISIBLE);
-
 
         // register data call back
         launcher = registerForActivityResult(new StartActivityForResult(),
@@ -84,10 +85,42 @@ public class MainActivity extends AppCompatActivity implements LifecycleObserver
                         }
                 });
 
-        initAndConnectStringee();
     }
 
-    public void initAndConnectStringee() {
+    private void updateConnectionState(boolean isConnected) {
+        connected = isConnected;
+        btnMakeCall.setEnabled(isConnected);
+        btnSandboxLogin.setEnabled(!isConnected);
+    }
+
+    private void promptForSandboxToken() {
+        EditText tokenInput = new EditText(this);
+        tokenInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        tokenInput.setSaveEnabled(false);
+        tokenInput.setHint(R.string.hint_sandbox_token);
+        Builder dialog = new Builder(this)
+                .setTitle(R.string.btn_sandbox_login)
+                .setView(tokenInput)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, null);
+        androidx.appcompat.app.AlertDialog prompt = dialog.create();
+        prompt.setOnDismissListener(ignored -> tokenInput.setText(""));
+        prompt.setOnShowListener(ignored -> prompt.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(view -> {
+                    String token = tokenInput.getText().toString().trim();
+                    if (token.isEmpty()) {
+                        tokenInput.setError(getString(R.string.hint_sandbox_token));
+                        return;
+                    }
+                    prompt.dismiss();
+                    btnSandboxLogin.setEnabled(false);
+                    findViewById(R.id.progress_bar).setVisibility(View.VISIBLE);
+                    connectStringee(token);
+                }));
+        prompt.show();
+    }
+
+    private void connectStringee(String token) {
         if (client == null) {
             client = new StringeeClient(getApplicationContext());
             ((MyApp) getApplication()).setClient(client);  
@@ -99,7 +132,7 @@ public class MainActivity extends AppCompatActivity implements LifecycleObserver
                         progressBar.setVisibility(View.GONE);
 
                         tvUserId.setText("Connected as: " + stringeeClient.getUserId());
-                        Log.d("DEBUG_CONNECT", "✅ Connected as: " + stringeeClient.getUserId());
+                        updateConnectionState(true);
                     });
                 }
 
@@ -110,6 +143,7 @@ public class MainActivity extends AppCompatActivity implements LifecycleObserver
                         progressBar.setVisibility(View.GONE);
 
                         tvUserId.setText("Disconnected");
+                        updateConnectionState(false);
                     });
                 }
 
@@ -119,7 +153,6 @@ public class MainActivity extends AppCompatActivity implements LifecycleObserver
 
                 @Override
                 public void onIncomingCall2(StringeeCall2 stringeeCall2) {
-                    Log.d("DEBUG_INCOMING", "📥 Incoming call from: " + stringeeCall2.getFrom() + " → to: " + stringeeCall2.getTo());
                     Log.d("DEBUG_INCOMING", "isInCall = " + Common.isInCall);
 
                     runOnUiThread(() -> {
@@ -147,7 +180,8 @@ public class MainActivity extends AppCompatActivity implements LifecycleObserver
                         ProgressBar progressBar = findViewById(R.id.progress_bar);
                         progressBar.setVisibility(View.GONE);
 
-                        tvUserId.setText("Connect error: " + stringeeError.getMessage());
+                        tvUserId.setText(R.string.error_sandbox_authentication);
+                        updateConnectionState(false);
                     });
                 }
 
@@ -167,8 +201,6 @@ public class MainActivity extends AppCompatActivity implements LifecycleObserver
                 }
             });
         }
-        //token
-        String token = "eyJjdHkiOiJzdHJpbmdlZS1hcGk7dj0xIiwidHlwIjoiSldUIiwiYWxnIjoiSFMyNTYifQ.eyJqdGkiOiJTSy4wLlo0Q3dJZmJrdk1SMktnNERsb0ZpQnNsQ0ZpT09Sc0tjLTE3NDcxODYzNzMiLCJpc3MiOiJTSy4wLlo0Q3dJZmJrdk1SMktnNERsb0ZpQnNsQ0ZpT09Sc0tjIiwiZXhwIjoxNzQ5Nzc4MzczLCJ1c2VySWQiOiJraW9zazAwMSIsImljY19hcGkiOnRydWV9.NZEwnFJxLW5JNupg6kedUA-6UNsSf0lkUVAhtBms7Cs";
         client.connect(token);
     }
 }
