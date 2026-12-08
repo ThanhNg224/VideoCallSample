@@ -187,8 +187,11 @@ public class MainActivity extends AppCompatActivity implements LifecycleObserver
 
                 @Override
                 public void onRequestNewToken(StringeeClient stringeeClient) {
-                    // Get new token here and connect to Stringee server
-                    Log.d("Stringee", "Token expired. Request new token here");
+                    runOnUiThread(() -> {
+                        findViewById(R.id.progress_bar).setVisibility(View.GONE);
+                        tvUserId.setText(R.string.error_sandbox_token_expired);
+                        updateConnectionState(false);
+                    });
                 }
 
                 @Override
